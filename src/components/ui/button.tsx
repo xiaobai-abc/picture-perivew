@@ -45,6 +45,7 @@ function Button({
   size = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // nativeButton 交由 Base UI 默认（true）按真实 DOM 校验；渲染 Link 等非 <button> 的调用点显式传 false
   return (
     <ButtonPrimitive
       data-slot="button"

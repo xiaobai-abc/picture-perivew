@@ -128,24 +128,24 @@
     @apply font-sans;
   }
 }
-/* ===== 影棚风格：暖琥珀品牌色（覆盖 shadcn 中性 primary） ===== */
+/* ===== 晴空风格：天蓝品牌色（覆盖 shadcn 中性 primary） ===== */
 :root {
-  --brand: oklch(0.62 0.16 62);
+  --brand: oklch(0.58 0.15 245);
   --primary: var(--brand);
-  --primary-foreground: oklch(0.98 0.015 80);
-  --ring: oklch(0.62 0.16 62 / 55%);
+  --primary-foreground: oklch(0.98 0.01 240);
+  --ring: oklch(0.58 0.15 245 / 55%);
   --radius: 0.875rem;
   --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
 }
 .dark {
-  --background: oklch(0.16 0.008 70);
-  --foreground: oklch(0.96 0.01 85);
-  --card: oklch(0.21 0.01 70);
-  --popover: oklch(0.21 0.01 70);
-  --brand: oklch(0.78 0.14 75);
+  --background: oklch(0.16 0.012 250);
+  --foreground: oklch(0.96 0.01 240);
+  --card: oklch(0.21 0.015 250);
+  --popover: oklch(0.21 0.015 250);
+  --brand: oklch(0.75 0.13 240);
   --primary: var(--brand);
-  --primary-foreground: oklch(0.24 0.03 60);
-  --ring: oklch(0.78 0.14 75 / 55%);
+  --primary-foreground: oklch(0.22 0.04 245);
+  --ring: oklch(0.75 0.13 240 / 55%);
 }
 
 /* 主题切换时全局柔和过渡 */
@@ -162,16 +162,44 @@ html.theme-transition, html.theme-transition * {
 
   .card-lift { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease; }
   .card-lift:hover { transform: translateY(-4px); box-shadow: 0 12px 32px -8px oklch(0 0 0 / 45%); }
-  .dark .card-lift:hover { box-shadow: 0 14px 40px -10px oklch(0.78 0.14 75 / 18%); }
+  .dark .card-lift:hover { box-shadow: 0 14px 40px -10px oklch(0.75 0.13 240 / 18%); }
+
+  /* 头部毛玻璃：淡蓝染色玻璃，低不透明度让背后图片颜色透出来；浅色下 --card 是纯白，透明度必须压足够低 */
+  .glass-bar {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid oklch(0.9 0.035 240 / 60%);
+    background: oklch(0.965 0.015 240 / 45%);
+    backdrop-filter: blur(26px) saturate(1.8);
+    -webkit-backdrop-filter: blur(26px) saturate(1.8);
+    box-shadow: 0 12px 40px -12px oklch(0.4 0.06 245 / 25%), inset 0 1px 0 oklch(1 0 1 / 50%);
+  }
+  .dark .glass-bar {
+    border-color: oklch(0.6 0.05 250 / 22%);
+    background: oklch(0.2 0.025 250 / 55%);
+    box-shadow: 0 12px 40px -12px oklch(0 0 0 / 55%), inset 0 1px 0 oklch(0.8 0.05 240 / 15%);
+  }
 
   @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .anim-fade-up { animation: fade-up .45s cubic-bezier(.2,.8,.2,1) both; }
 
-  @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
-  .anim-lb-bg { animation: lb-in .28s ease both; }
-  /* 灯箱切换：轻微滑入 + 淡入 */
-  @keyframes lb-swap { from { opacity: 0; transform: translateX(var(--swap-dir, 24px)) scale(.985); } to { opacity: 1; transform: none; } }
-  .anim-lb-swap { animation: lb-swap .32s cubic-bezier(.2,.8,.2,1) both; }
+  /* 卡片进场：加在外层包裹上，避免 fill 状态压掉内层 card-lift 的 hover transform */
+  @keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+  .anim-card-in { animation: card-in .5s cubic-bezier(.2,.8,.2,1) both; }
+
+  /* 悬停扫光：伪元素 transform 位移，纯合成层不触发重排 */
+  .thumb-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, oklch(1 0 1 / 16%) 50%, transparent 58%);
+    transform: translateX(-120%);
+    transition: transform .7s ease;
+  }
+  .group:hover .thumb-shine::after { transform: translateX(120%); }
 
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   .skeleton-shimmer {

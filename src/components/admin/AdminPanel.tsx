@@ -9,6 +9,7 @@ import { ThemeToggle } from "../ThemeToggle";
 import { FolderCog, Home, LogOut } from "lucide-react";
 import { FileManager } from "./FileManager";
 import { DuplicatesTab } from "./DuplicatesTab";
+import { RootsTab } from "./RootsTab";
 import { TrashTab } from "./TrashTab";
 import { StatsTab } from "./StatsTab";
 
@@ -30,7 +31,7 @@ export function AdminPanel({ roots }: { roots: RootInfo[] }) {
             </h1>
             <div className="ml-auto flex items-center gap-2.5">
               <ThemeToggle />
-              <Button variant="outline" size="lg" className="rounded-full px-4" render={<Link href="/" />}>
+              <Button variant="outline" size="lg" className="rounded-full px-4" render={<Link href="/" />} nativeButton={false}>
                 <Home size={15} className="mr-1.5" /> 画廊
               </Button>
               <Button variant="outline" size="lg" className="rounded-full px-4" onClick={() => void logout()}>
@@ -44,11 +45,13 @@ export function AdminPanel({ roots }: { roots: RootInfo[] }) {
         <Tabs defaultValue="files">
           <TabsList className="h-12">
             <TabsTrigger value="files" className="px-4 text-sm">文件管理</TabsTrigger>
+            <TabsTrigger value="roots" className="px-4 text-sm">根目录</TabsTrigger>
             <TabsTrigger value="dup" className="px-4 text-sm">重复检测</TabsTrigger>
             <TabsTrigger value="trash" className="px-4 text-sm">回收站</TabsTrigger>
             <TabsTrigger value="stats" className="px-4 text-sm">存储统计</TabsTrigger>
           </TabsList>
           <TabsContent value="files" className="mt-4"><FileManager roots={roots} /></TabsContent>
+          <TabsContent value="roots" className="mt-4"><RootsTab /></TabsContent>
           <TabsContent value="dup" className="mt-4"><DuplicatesTab roots={roots} /></TabsContent>
           <TabsContent value="trash" className="mt-4"><TrashTab /></TabsContent>
           <TabsContent value="stats" className="mt-4"><StatsTab /></TabsContent>

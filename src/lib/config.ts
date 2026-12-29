@@ -1,12 +1,15 @@
 import path from "node:path";
 
-/** 展示源目录，逗号分隔；这些目录只读（除非与 UPLOAD_DIR 重叠） */
+/** 展示源目录，逗号分隔；仅在 roots.json 首次落盘时作为种子，之后由管理页「根目录」维护 */
 export const GALLERY_DIRS = (process.env.GALLERY_DIRS ?? "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean)
   // 路径来自部署环境变量而非请求输入，无越读风险；ignore 避免构建期把项目目录整体 trace 进产物
   .map((s) => path.resolve(/* turbopackIgnore: true */ s));
+
+/** 显示根列表持久化文件：管理页的增删全部写入这里，作为唯一事实来源 */
+export const ROOTS_FILE = path.join(process.cwd(), ".data", "roots.json");
 
 /** 管理写操作（上传/重命名/移动/回收站）的根目录 */
 export const UPLOAD_DIR = path.resolve(

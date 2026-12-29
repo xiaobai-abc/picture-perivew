@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { applyTheme, storedTheme, type Theme } from "@/lib/theme";
 
@@ -16,7 +16,14 @@ const ITEMS: { value: Theme; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() => storedTheme());
+  // 初值必须与服务端一致（system），localStorage 只能在挂载后同步，否则 SSR/CSR 首帧图标不同导致水合失败
+  const [theme, setTheme] = useState<Theme>("system");
+
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    setTheme(storedTheme());
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const pick = (t: Theme) => {
     localStorage.setItem("pp-theme", t);
@@ -29,9 +36,9 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="lg" className="size-11 rounded-full p-0" aria-label="切换主题" />}
+        render={<Button variant="outline" size="lg" className="size-10 rounded-full border-input/50 bg-input/15 p-0" aria-label="切换主题" />}
       >
-        <span className="grid place-items-center transition-transform duration-300 hover:rotate-45">{Cur}</span>
+        <span className="grid place-items-center transition-colors hover:text-primary">{Cur}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {ITEMS.map((i) => (

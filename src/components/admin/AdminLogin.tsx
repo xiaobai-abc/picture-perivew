@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { api } from "../api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Lock } from "lucide-react";
+import { Home, Lock } from "lucide-react";
 
 export function AdminLogin() {
   const [pw, setPw] = useState("");
@@ -40,6 +41,9 @@ export function AdminLogin() {
           />
           <Button className="w-full h-11 rounded-xl text-base" onClick={() => void submit()} disabled={busy || !pw}>
             {busy ? "验证中…" : "登录"}
+          </Button>
+          <Button variant="ghost" className="w-full" render={<Link href="/" />} nativeButton={false}>
+            <Home size={15} className="mr-1.5" /> 返回画廊
           </Button>
         </CardContent>
       </Card>

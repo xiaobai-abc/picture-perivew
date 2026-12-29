@@ -13,8 +13,8 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+  Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger,
+} from "@/components/ui/combobox";
 import { Progress } from "@/components/ui/progress";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -124,19 +124,21 @@ export function FileManager({ roots }: { roots: RootInfo[] }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         {roots.length > 1 && (
-          <Select value={root} onValueChange={(v) => { setRoot(String(v)); setDir(""); }}>
-            <SelectTrigger className="w-44 h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {roots.map((r) => (
-                <SelectItem key={r.id} value={r.id}>
-                  {r.label}{r.writable ? "" : "（只读）"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-0.5 flex-wrap rounded-full border border-input/50 bg-input/15 p-1" role="group" aria-label="切换图库根目录">
+            {roots.map((r) => (
+              <button
+                key={r.id}
+                aria-pressed={root === r.id}
+                onClick={() => { setRoot(r.id); setDir(""); }}
+                className={`h-7 rounded-full px-3 text-sm whitespace-nowrap transition-colors ${root === r.id ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         )}
         {!canWrite && (
-          <Badge variant="outline" className="gap-1 text-amber-400 border-amber-700">
+          <Badge variant="outline" className="gap-1 text-primary border-primary/40 bg-primary/5">
             <Lock size={12} /> 只读目录：展示可浏览，不可修改
           </Badge>
         )}
@@ -351,13 +353,18 @@ function MoveDialog({ open, root, onOpenChange, onOk }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>移动到目录</DialogTitle></DialogHeader>
-        <Select value={dest} onValueChange={(v) => setDest(String(v))}>
-          <SelectTrigger><SelectValue placeholder="选择现有目录" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">根目录</SelectItem>
-            {tree.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <Combobox items={[{ value: "", label: "根目录" }, ...tree.map((d) => ({ value: d, label: d }))]} itemToStringLabel={(v) => (v === "" ? "根目录" : String(v))} value={dest} onValueChange={(v) => setDest(String(v))}>
+          <ComboboxTrigger className="w-full" />
+          <ComboboxContent>
+            <ComboboxInput placeholder="搜索现有目录" showTrigger={false} className="!w-full" />
+            <ComboboxEmpty>无匹配目录</ComboboxEmpty>
+            <ComboboxList>
+              {(d: { value: string; label: string }) => (
+                <ComboboxItem key={d.value} value={d.value}>{d.label}</ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
         <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="或输入新目录（如 2026/trip）" />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>

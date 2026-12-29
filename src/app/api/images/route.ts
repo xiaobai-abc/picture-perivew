@@ -1,6 +1,7 @@
+import sharp from "sharp";
 import { extOf } from "@/lib/config";
 import { fail, json } from "@/lib/http";
-import { listDirs, listImages } from "@/lib/scan";
+import { listDirs, listImages, resolveImageAbs } from "@/lib/scan";
 import { HttpError } from "@/lib/roots";
 
 
@@ -32,11 +33,26 @@ export async function GET(req: Request) {
         items.sort((a, b) => b.mtime - a.mtime);
     }
     const total = items.length;
-    const page = items.slice(offset, offset + limit).map((i) => ({
-      ...i,
-      url: `/api/image/${i.rootId}/${i.rel.split("/").map(encodeURIComponent).join("/")}`,
-      thumb: `/api/thumb/${i.rootId}/${i.rel.split("/").map(encodeURIComponent).join("/")}`,
-    }));
+    // 只对当前页做原图尺寸探测：metadata 仅读文件头不解码，供两端对齐排版与灯箱预定位使用
+    const page = await Promise.all(
+      items.slice(offset, offset + limit).map(async (i) => {
+        let w: number | null = null;
+        let h: number | null = null;
+        try {
+          const { abs } = await resolveImageAbs(i.rootId, i.rel);
+          const md = await sharp(abs, { sequentialRead: true }).metadata();
+          w = md.width ?? null;
+          h = md.height ?? null;
+        } catch { /* 尺寸读不到时前端回退默认比例 */ }
+        return {
+          ...i,
+          w,
+          h,
+          url: `/api/image/${i.rootId}/${i.rel.split("/").map(encodeURIComponent).join("/")}`,
+          thumb: `/api/thumb/${i.rootId}/${i.rel.split("/").map(encodeURIComponent).join("/")}`,
+        };
+      })
+    );
     const dirs = recursive || dir ? await listDirs(rootId, dir).catch(() => []) : await listDirs(rootId, "");
     return json({ items: page, dirs, total, offset });
   } catch (e) {
