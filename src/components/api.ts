@@ -102,12 +102,13 @@ export function encodeRel(rel: string): string {
 
 export const api = {
   roots: () => j<{ roots: RootInfo[]; authed: boolean }>("/api/roots"),
-  images: (p: { root: string; dir?: string; recursive?: boolean; sort?: string; ext?: string; offset?: number; limit?: number }) => {
+  images: (p: { root: string; dir?: string; recursive?: boolean; sort?: string; ext?: string; random?: boolean; offset?: number; limit?: number }) => {
     const q = new URLSearchParams({ root: p.root });
     if (p.dir) q.set("dir", p.dir);
     if (p.recursive) q.set("recursive", "1");
     if (p.sort) q.set("sort", p.sort);
     if (p.ext) q.set("ext", p.ext);
+    if (p.random) q.set("random", "1");
     q.set("offset", String(p.offset ?? 0));
     q.set("limit", String(p.limit ?? 120));
     return j<ImagesResult>(`/api/images?${q}`);

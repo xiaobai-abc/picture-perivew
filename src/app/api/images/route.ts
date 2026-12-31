@@ -14,11 +14,21 @@ export async function GET(req: Request) {
     const recursive = q.get("recursive") === "1";
     const sort = q.get("sort") ?? "time";
     const ext = q.get("ext");
+    const random = q.get("random") === "1";
     const offset = Math.max(0, Number(q.get("offset") ?? 0) || 0);
     const limit = Math.min(500, Math.max(1, Number(q.get("limit") ?? 120) || 120));
 
     let items = await listImages(rootId, dir, recursive);
     if (ext) items = items.filter((i) => extOf(i.name) === ext.toLowerCase());
+    if (random) {
+      // 随机一屏：全库洗牌后只取首页，排序与翻页在此模式下无意义
+      const pool = items;
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      items = pool.slice(0, limit);
+    } else
     switch (sort) {
       case "name":
         items.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
@@ -53,7 +63,7 @@ export async function GET(req: Request) {
         };
       })
     );
-    const dirs = recursive || dir ? await listDirs(rootId, dir).catch(() => []) : await listDirs(rootId, "");
+    const dirs = random ? [] : recursive || dir ? await listDirs(rootId, dir).catch(() => []) : await listDirs(rootId, "");
     return json({ items: page, dirs, total, offset });
   } catch (e) {
     return fail(e);

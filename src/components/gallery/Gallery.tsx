@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Folder, Images, Settings2, Layers, Grid3x3, Rows3, GalleryVerticalEnd } from "lucide-react";
+import { Folder, Images, Settings2, Layers, Grid3x3, Rows3, GalleryVerticalEnd, Shuffle, RefreshCw } from "lucide-react";
 import { api, type DirInfo, type ImageItem, type RootInfo } from "../api";
 import { Lightbox, type LbOpen } from "./Lightbox";
 import { ThemeToggle } from "../ThemeToggle";
@@ -39,6 +39,8 @@ export function Gallery() {
   const [root, setRoot] = useState("");
   const [dir, setDir] = useState("");
   const [flat, setFlat] = useState(false);
+  const [rand, setRand] = useState(false);
+  const [randSeq, setRandSeq] = useState(0);
   const [sort, setSort] = useState("time");
   const [view, setView] = useState<View>("masonry");
   const [items, setItems] = useState<ImageItem[]>([]);
@@ -51,6 +53,7 @@ export function Gallery() {
   const loadingRef = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const cols = useCols();
 
   useEffect(() => {
     api.roots().then((d) => {
@@ -76,14 +79,19 @@ export function Gallery() {
     async (append: boolean) => {
       if (!root) return;
       // 滚动兜底会高频触发，续载期间直接忽略，避免重复同一 offset 请求
-      if (append && loadingRef.current) return;
+      if (append && (rand || loadingRef.current)) return;
       const seq = ++reqSeq.current;
       loadingRef.current = true;
       setLoading(true);
       try {
         const offset = append ? items.length : 0;
         const limit = append ? PAGE : Math.max(PAGE, items.length);
-        const d = await api.images({ root, dir, recursive: flat, sort, offset, limit });
+        // 随机一屏：整根目录洗牌取样，列数×约两屏行数，避免刚好铺满视口显得稀疏，上下限防止太少/太重
+        const d = await api.images(
+          rand
+            ? { root, random: true, recursive: true, limit: Math.min(150, Math.max(36, cols * Math.ceil(window.innerHeight / 260) * 2)) }
+            : { root, dir, recursive: flat, sort, offset, limit }
+        );
         if (seq !== reqSeq.current) return; // 目录切换后丢弃过期响应
         setItems((prev) => (append ? [...prev, ...d.items] : d.items));
         setDirs(d.dirs);
@@ -97,7 +105,7 @@ export function Gallery() {
         }
       }
     },
-    [root, dir, flat, sort, items.length]
+    [root, dir, flat, sort, rand, cols, items.length]
   );
 
   /* 目录/排序切换时清空并重新拉取，同步清空是预期行为 */
@@ -106,23 +114,24 @@ export function Gallery() {
     setItems([]);
     void load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [root, dir, flat, sort]);
+  }, [root, dir, flat, sort, rand, randSeq]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // 页签重新可见时静默刷新，新丢进目录的图片无需手动刷新即可出现
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === "visible") void load(false);
+      // 随机模式下不静默刷新：会打断当前这一屏的浏览
+      if (document.visibilityState === "visible" && !rand) void load(false);
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, [load]);
+  }, [load, rand]);
 
   // 滚动到底自动续载，取代手动“加载更多”
   // 后台页签不产帧时 IntersectionObserver 不回调，故叠加 scroll 事件兜底
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || items.length >= total) return;
+    if (!el || items.length >= total || rand) return;
     const io = new IntersectionObserver((es) => es[0]?.isIntersecting && void load(true), { rootMargin: "600px" });
     io.observe(el);
     const onScroll = () => {
@@ -133,7 +142,7 @@ export function Gallery() {
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
-  }, [load, items.length, total]);
+  }, [load, items.length, total, rand]);
 
   // 两端对齐排版需要容器实时宽度
   useEffect(() => {
@@ -157,7 +166,6 @@ export function Gallery() {
       return { index: i, origin: el ?? cur.origin };
     });
 
-  const cols = useCols();
   // 轮询分列：第 i 张放第 i%cols 列，列内自上而下，整体保持从左到右阅读顺序
   const colItems = (ci: number) =>
     items.map((it, i) => ({ it, i })).filter(({ i }) => i % cols === ci);
@@ -225,43 +233,68 @@ export function Gallery() {
                   </button>
                 ))}
               </div>
+              {!rand && (
+                <button
+                  title="平铺整个根目录"
+                  aria-pressed={flat}
+                  onClick={() => setFlat((v) => !v)}
+                  className={`${pill} grid size-10 place-items-center ${flat ? "border-primary/40 bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <Layers size={16} />
+                </button>
+              )}
               <button
-                title="平铺整个根目录"
-                aria-pressed={flat}
-                onClick={() => setFlat((v) => !v)}
-                className={`${pill} grid size-10 place-items-center ${flat ? "border-primary/40 bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                title="随机一屏"
+                aria-pressed={rand}
+                onClick={() => setRand((v) => !v)}
+                className={`${pill} grid size-10 place-items-center ${rand ? "border-primary/40 bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
               >
-                <Layers size={16} />
+                <Shuffle size={16} />
               </button>
-              <GlassSelect
-                items={SORTS}
-                value={sort}
-                onChange={setSort}
-                className="w-27"
-                align="end"
-                placeholder="排序"
-              />
+              {rand && (
+                <button
+                  title="换一批"
+                  onClick={() => setRandSeq((s) => s + 1)}
+                  className={`${pill} grid size-10 place-items-center text-muted-foreground hover:text-foreground`}
+                >
+                  <RefreshCw size={16} />
+                </button>
+              )}
+              {/* 随机模式不吃排序，隐藏避免出现“改了没反应”的假象，退出后恢复原选择 */}
+              {!rand && (
+                <GlassSelect
+                  items={SORTS}
+                  value={sort}
+                  onChange={setSort}
+                  className="w-27"
+                  align="end"
+                  placeholder="排序"
+                />
+              )}
             </div>
-            <nav className={`order-5 sm:order-3 basis-full sm:basis-auto flex items-center gap-1 text-sm text-muted-foreground min-w-0 overflow-hidden ${dir ? "" : "max-sm:hidden"}`}>
-              <button className="hover:text-primary transition-colors shrink-0" onClick={() => setDir("")}>根目录</button>
-              {crumbs.map((c, i) => (
-                <span key={i} className="flex items-center gap-1 shrink-0">
-                  <span className="opacity-50">/</span>
-                  <button
-                    className="hover:text-primary transition-colors"
-                    onClick={() => setDir(crumbs.slice(0, i + 1).join("/"))}
-                  >
-                    {c}
-                  </button>
-                </span>
-              ))}
-            </nav>
+            {/* 随机取样范围是整个根目录，此时面包屑不可点达，随目录分片一起隐藏 */}
+            {!rand && (
+              <nav className={`order-5 sm:order-3 basis-full sm:basis-auto flex items-center gap-1 text-sm text-muted-foreground min-w-0 overflow-hidden ${dir ? "" : "max-sm:hidden"}`}>
+                <button className="hover:text-primary transition-colors shrink-0" onClick={() => setDir("")}>根目录</button>
+                {crumbs.map((c, i) => (
+                  <span key={i} className="flex items-center gap-1 shrink-0">
+                    <span className="opacity-50">/</span>
+                    <button
+                      className="hover:text-primary transition-colors"
+                      onClick={() => setDir(crumbs.slice(0, i + 1).join("/"))}
+                    >
+                      {c}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+            )}
           </div>
         </div>
       </header>
 
       <main ref={stageRef} className="mx-auto max-w-[1800px] px-3 sm:px-5 lg:px-8 py-4 sm:py-6">
-        {!flat && dirs.length > 0 && (
+        {!flat && !rand && dirs.length > 0 && (
           <div className="flex gap-2.5 flex-wrap mb-5">
             {dirs.map((d, i) => (
               <button
@@ -279,7 +312,11 @@ export function Gallery() {
         )}
 
         <div className="text-xs text-muted-foreground mb-3 font-medium tracking-wide">
-          共 {total} 张 · 已显示 {items.length}{loading ? " · 加载中…" : ""}
+          {rand ? (
+            <>随机一屏 · {items.length} 张{loading ? " · 洗牌中…" : ""}</>
+          ) : (
+            <>共 {total} 张 · 已显示 {items.length}{loading ? " · 加载中…" : ""}</>
+          )}
         </div>
 
         {/* CSS columns 是先填满第一列，顺序会竖着乱掉；改为 JS 轮询分列，保持从左到右的阅读顺序 */}
