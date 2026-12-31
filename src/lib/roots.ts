@@ -88,13 +88,19 @@ export async function getRoots(): Promise<Root[]> {
   return roots;
 }
 
+/** 用户在管理页输入的路径 → 绝对路径：支持 ~ 展开；添加与校验共用同一套语义 */
+export function expandUserPath(input: string): string {
+  const t = input.trim();
+  const expanded = t === "~" || t.startsWith("~/") ? path.join(os.homedir(), t.slice(1)) : t;
+  return path.resolve(/* turbopackIgnore: true */ expanded);
+}
+
 /** 管理页添加只读显示根：支持绝对路径或 ~ 开头，校验为已存在目录后写入 roots.json 立即生效 */
 export async function addRootDir(input: string): Promise<Root> {
   const { UPLOAD_DIR } = await import("./config");
   const p = input.trim();
   if (!p) throw new HttpError(400, "路径不能为空");
-  const expanded = p === "~" || p.startsWith("~/") ? path.join(os.homedir(), p.slice(1)) : p;
-  const abs = path.resolve(/* turbopackIgnore: true */ expanded);
+  const abs = expandUserPath(p);
   let real: string;
   try {
     real = fsSync.realpathSync(abs);

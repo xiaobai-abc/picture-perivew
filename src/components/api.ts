@@ -11,12 +11,13 @@ export interface AdminRootInfo extends RootInfo {
   missing: boolean;
 }
 
-export interface BrowseResult {
-  /** 服务端 realpath 后的当前目录 */
+export interface CheckDirResult {
+  /** 服务端 realpath 后的绝对路径 */
   path: string;
-  /** 上级目录，已到文件系统根时为 null */
-  parent: string | null;
-  dirs: { name: string; path: string }[];
+  /** 递归图片张数（与添加后画廊可见数一致） */
+  images: number;
+  /** 直接子目录数（不含隐藏/忽略目录） */
+  subdirs: number;
 }
 
 export interface ImageItem {
@@ -147,7 +148,7 @@ export const api = {
   duplicates: () => j<{ groups: DupGroup[] }>("/api/admin/duplicates"),
   stats: () => j<Stats>("/api/admin/stats"),
   adminRoots: () => j<{ roots: AdminRootInfo[] }>("/api/admin/roots"),
-  browse: (p?: string) => j<BrowseResult>(`/api/admin/browse${p ? `?path=${encodeURIComponent(p)}` : ""}`),
+  checkDir: (p: string) => j<CheckDirResult>(`/api/admin/check-dir?path=${encodeURIComponent(p)}`),
   addRoot: (p: string) => j<{ ok: boolean }>("/api/admin/roots", jsonInit("POST", { path: p })),
   removeRoot: (id: string) => j<{ ok: boolean }>("/api/admin/roots", jsonInit("DELETE", { id })),
   trashList: () => j<{ items: TrashItem[] }>("/api/admin/trash"),

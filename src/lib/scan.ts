@@ -18,7 +18,8 @@ export interface DirEntry {
   count: number;
 }
 
-async function walkDir(base: string, prefix: string, out: string[]) {
+/** 递归收集 rel 前缀下的图片相对路径；跳过忽略目录，不跟随符号链接目录 */
+export async function walkDir(base: string, prefix: string, out: string[]) {
   let ents;
   try {
     ents = await fs.opendir(base);
