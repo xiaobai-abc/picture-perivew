@@ -22,6 +22,22 @@ bun run dev        # http://localhost:3000
 - **画廊**（`/`）：瀑布流 + 懒加载，目录导航 / 全根平铺，排序，灯箱（←/→/ESC、EXIF、GPS 链接、下载）；页签切回自动感知新图
 - **管理**（`/admin`）：口令登录；上传（拖拽，重名自动加序号）、批量重命名/移动、删除进回收站（可还原/清除，7 天或 1GB 自动清理）、按 EXIF 拍摄时间 `YYYY/MM` 规整（先预览后执行）、全库重复检测（只读目录仅报告不动文件）、存储统计
 
+## 对外随机图接口（`/api/random`）
+
+无鉴权、跨域放开（`Access-Control-Allow-Origin: *`），供外部站点（如主站）挂载随机图；随机范围为当前全部图库根。
+
+| 用法 | 说明 |
+|---|---|
+| `GET /api/random` | JSON：`{ url, rootId, rel, name }`，`url` 为相对路径，外部拼上图廊域名使用 |
+| `GET /api/random?redirect=1` | 302 跳转到随机原图，可直接当图地址用 |
+| `GET /api/random?redirect=1&thumb=1` | 同上，跳 480w WebP 缩略图，适合小展示位 |
+
+```html
+<img src="https://picture.go.altare.global/api/random?redirect=1&thumb=1">
+```
+
+响应带 `Cache-Control: no-store`：每次请求重新随机；图本体沿用 `/api/image|thumb` 自身的短缓存 + ETag。
+
 ## 小磁盘（15GB）策略
 
 - 缩略图统一 WebP（480w，约 20–50KB/张），磁盘缓存上限 400MB，LRU 自动裁剪（`.cache/thumbs/`）
